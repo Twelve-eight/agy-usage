@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AgyUsageIndex, DEFAULT_AGY_DIR, DEFAULT_CACHE_DIR } from "./scanner.mjs";
+import { computeQuotaReport } from "./quota.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const UI_PATH = path.join(HERE, "ui.html");
@@ -183,6 +184,26 @@ export function startUsageServer(opts = {}) {
 
       if (req.method === "GET" && u.pathname === "/api/health") {
         sendJson(res, { ok: true, pid: process.pid, port, title: meta.title || "agy-usage" });
+        return;
+      }
+
+      if (req.method === "GET" && u.pathname === "/api/quota") {
+        const sync = await ensureFresh(u.searchParams.get("refresh") === "1");
+        try {
+          const report = computeQuotaReport(index, {
+            group: u.searchParams.get("group") || "all",
+            period: u.searchParams.get("period") || "",
+            resetsIn: u.searchParams.get("resetsIn") || u.searchParams.get("resets_in") || "",
+            since: u.searchParams.get("since") || "",
+            until: u.searchParams.get("until") || "",
+            leftPct: u.searchParams.get("left"),
+            usedPct: u.searchParams.get("used"),
+            top: u.searchParams.get("top") || "5",
+          });
+          sendJson(res, { ...report, sync });
+        } catch (qErr) {
+          sendJson(res, { error: String(qErr?.message || qErr) }, 400);
+        }
         return;
       }
 

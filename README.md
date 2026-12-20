@@ -140,6 +140,33 @@ node server.mjs --port 3439
 
 ---
 
+## 配额周期速查（Web 可视化 + Agent 脚本同源）
+
+对照 Antigravity 原生 **Usage** 面板里的 `Resets in ...` 与 `XX% left`（区分 **Gemini Models** / **Claude & GPT Models**、**5h 周期** / **周配额 7d**），本仓库提供同一套底层计算模块（`quota.mjs`），**人类可在网页端一键测算，AI Agent 可直接走脚本或 HTTP API**：
+
+- **人类（网页端）**：打开看板后，在 KPI 卡片下方的 **「配额周期速查」** 面板中：
+  1. 可直接点预设按钮：`Gemini · 5h` / `Gemini · 周配额` / `Claude/GPT · 5h` / `Claude/GPT · 周配额` / `全部 · 5h`。
+  2. 或照抄面板上的 **重置倒计时**（如 `3d 5h`、`48m`、`6d 6h`）和 **剩余 %**（如 `24`），点击 **测算配额**（也可切到「自定义起止」填任意时间段）。
+  3. 界面会展示已用进度条、周期起止窗口、主/子代理花费拆分、模型明细、**线性估算的 100% 满池容量**（仅供参考），以及可点击下钻的 Top 会话；点击 **复制 Agent 命令** 即可把等价 CLI 命令丢给 Agent。
+- **AI Agent（脚本 / API）**：
+```bash
+# 不带参数：同时速查 Gemini 与 Claude/GPT 近 5h 和近 7d 消耗
+node quota.mjs
+
+# 对照 Antigravity Usage 面板（加 --json 便于 Agent 直接解析）
+node quota.mjs --resets-in "3d 5h" --left 24 --group gemini --json
+node quota.mjs --resets-in "48m"   --left 87 --group gemini --json
+node quota.mjs --resets-in "6d 6h" --left 92 --group cg     --json
+
+# 任意自定义起止窗口（本地时间）
+node quota.mjs --since "2026-12-16 23:20" --until "2026-12-23 23:20" --group gemini --json
+```
+- `--group` 支持 `all` / `gemini` / `claude-gpt`（简写 `cg`）/ `other`。
+- `--resets-in` 不传 `--period` 时，剩余 `<= 5h` 自动按 **5h 周期**反推起点，`> 5h` 自动按 **7d 周配额**反推起点。
+- 也可直接调用 `GET /api/quota?group=gemini&resetsIn=3d%205h&left=24&top=5`（与 `node quota.mjs --json` 返回结构一致）。
+
+---
+
 ## 核心特性
 
 - **逐次调用级精度**：只读解析 `gen_metadata` 与 `steps` 表中的 Protobuf 二进制字段，提取秒级时间戳、`in` / `out`（含 `thinking` vs `visible` 拆分）/ `cache_read` / `cache_write`、模型与思考档位（High / XHigh / Medium）、TTFT 首字延迟、吐字速度（tok/s）、上下文大小与 `root_cascade_id`（主会话 / 子代理归属）。
@@ -173,6 +200,7 @@ node server.mjs --port 3439
 ### HTTP API
 - `GET /api/health` — 健康检查 `{ ok, pid, port, title }`
 - `GET /api/overview?range=7d&bucket=day&model=all&role=all&refresh=0` — 全量概览数据
+- `GET /api/quota?group=gemini&resetsIn=3d%205h&left=24&top=5` — 按模型池与重置周期测算消耗及满池线性估算（与 `node quota.mjs --json` 同源）
 - `GET /api/session?id=<rootId>`（或 `/api/session/<rootId>`）— 单个根会话及子代理逐轮明细
 - `POST /api/refresh` — 触发增量重扫
 - `GET /api/export.csv?range=all&model=all&role=all` — 导出当前筛选条件的 CSV
@@ -183,7 +211,8 @@ node server.mjs --port 3439
 agy-usage/
 ├── server.mjs           # HTTP 服务 + CLI 报表入口
 ├── scanner.mjs          # 零依赖 Protobuf 解析器、分段计费与增量 SQLite 索引
-├── ui.html              # 零依赖原生 Canvas 交互式看板（深/浅双主题）
+├── quota.mjs            # 配额周期消耗速查模块 & Agent CLI 脚本（与 /api/quota 同源）
+├── ui.html              # 零依赖原生 Canvas 交互式看板（含配额周期速查面板与深/浅双主题）
 ├── pricing.json         # 可热编辑的模型单价表（支持 effectiveSchedule）
 ├── launch-desktop.mjs   # Windows 无窗口桌面应用启动器（Edge/Chrome --app）
 ├── launch-desktop.vbs   # Windows 双击静默启动封装

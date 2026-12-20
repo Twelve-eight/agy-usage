@@ -483,6 +483,53 @@
   .search-input:focus { border-color: var(--accent); }
   .search-input::placeholder { color: var(--faint); }
 
+  /* Quota Calculator Panel */
+  .quota-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .quota-form {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px;
+    padding: 11px 12px; border-radius: 10px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .q-field { display: flex; flex-direction: column; gap: 4px; }
+  .q-field label { font-size: 10.5px; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; }
+  .q-input {
+    background: var(--input-bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none;
+    transition: border-color 0.14s ease;
+  }
+  .q-input:focus { border-color: var(--accent); }
+  .q-input.sm { width: 116px; }
+  .q-input.md { width: 158px; }
+  .quota-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  .quota-result {
+    margin-top: 12px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px;
+    padding: 14px 15px; border-radius: 12px;
+    background: var(--input-bg); border: 1px solid var(--border);
+  }
+  @media (max-width: 960px) { .quota-result { grid-template-columns: 1fr; } .quota-actions { margin-left: 0; } }
+  .q-bar { height: 8px; border-radius: 99px; background: var(--hm-empty); overflow: hidden; margin: 8px 0 6px; }
+  .q-bar > span { display: block; height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+  .q-err {
+    margin-top: 10px; padding: 9px 12px; border-radius: 9px;
+    background: var(--rose-soft); color: var(--rose); font-size: 12px;
+    border: 1px solid rgba(251, 113, 133, 0.28);
+  }
+  .q-list { display: flex; flex-direction: column; gap: 6px; }
+  .q-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 9px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .q-item.clickable { cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
+  .q-item.clickable:hover { border-color: var(--accent); background: var(--panel-hover); }
+  .q-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); flex: 1; min-width: 0; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--btn-active-text); border-color: transparent; font-weight: 600;
+  }
+  [data-theme="light"] .btn-primary { color: #ffffff; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.92; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--btn-active-text); }
+
   /* Tooltip */
   #tooltip {
     position: fixed;
@@ -622,6 +669,65 @@
 
   <div id="bot-bar-box"></div>
   <section class="kpis" id="kpi-grid"></section>
+
+  <!-- Quota Cycle Quick Calculator -->
+  <section class="card" id="quota-card">
+    <div class="panel-head" style="margin-bottom:10px;">
+      <div>
+        <h2 class="panel-title">配额周期速查 <span class="badge neutral">对照 Antigravity Usage 面板</span></h2>
+        <div class="panel-desc">输入面板上的重置倒计时与剩余百分比，即刻统计周期内消耗并估算 100% 满池容量；也可一键复制 Agent 命令</div>
+      </div>
+      <div class="quota-presets" id="quota-presets">
+        <button class="btn" data-qpreset="gemini:5h">Gemini · 5h</button>
+        <button class="btn" data-qpreset="gemini:week">Gemini · 周配额</button>
+        <button class="btn" data-qpreset="claude-gpt:5h">Claude/GPT · 5h</button>
+        <button class="btn" data-qpreset="claude-gpt:week">Claude/GPT · 周配额</button>
+        <button class="btn" data-qpreset="all:5h">全部 · 5h</button>
+      </div>
+    </div>
+
+    <div class="quota-form">
+      <div class="q-field">
+        <label for="q-group">模型池</label>
+        <select id="q-group">
+          <option value="gemini">Gemini Models</option>
+          <option value="claude-gpt">Claude &amp; GPT Models</option>
+          <option value="all">全部模型</option>
+        </select>
+      </div>
+      <div class="q-field">
+        <label for="q-period">周期窗口</label>
+        <select id="q-period">
+          <option value="auto">自动推断（≤5h / 7d）</option>
+          <option value="5h">5h 周期</option>
+          <option value="week">周配额 (7d)</option>
+          <option value="custom">自定义起止</option>
+        </select>
+      </div>
+      <div class="q-field" id="q-reset-wrap">
+        <label for="q-resets">重置倒计时 (Resets in)</label>
+        <input class="q-input sm" id="q-resets" placeholder="如 3d 5h / 48m" />
+      </div>
+      <div class="q-field" id="q-since-wrap" style="display:none;">
+        <label for="q-since">起点时间</label>
+        <input class="q-input md" id="q-since" placeholder="2026-12-16 23:20" />
+      </div>
+      <div class="q-field" id="q-until-wrap" style="display:none;">
+        <label for="q-until">终点时间</label>
+        <input class="q-input md" id="q-until" placeholder="留空 = 当前时间" />
+      </div>
+      <div class="q-field">
+        <label for="q-left">剩余 % (可选)</label>
+        <input class="q-input sm" id="q-left" type="number" min="0" max="100" step="0.1" placeholder="如 24" />
+      </div>
+      <div class="quota-actions">
+        <button class="btn btn-primary" id="q-run-btn">测算配额</button>
+        <button class="btn" id="q-copy-btn" title="复制等价 CLI JSON 命令供 AI Agent 执行">复制 Agent 命令</button>
+      </div>
+    </div>
+
+    <div id="quota-output"></div>
+  </section>
 
   <!-- Main Trend Chart -->
   <section class="card">
@@ -1896,6 +2002,203 @@ document.addEventListener("keydown", (e) => {
 });
 window.addEventListener("resize", () => renderAll());
 
+// ---- Quota Cycle Quick Calculator ----
+const QUOTA_STORE_KEY = "agy-usage-quota-form";
+
+function getQuotaFormState() {
+  return {
+    group: document.getElementById("q-group").value || "gemini",
+    period: document.getElementById("q-period").value || "auto",
+    resetsIn: document.getElementById("q-resets").value.trim(),
+    since: document.getElementById("q-since").value.trim(),
+    until: document.getElementById("q-until").value.trim(),
+    left: document.getElementById("q-left").value.trim(),
+  };
+}
+
+function syncQuotaFormVisibility() {
+  const isCustom = document.getElementById("q-period").value === "custom";
+  document.getElementById("q-reset-wrap").style.display = isCustom ? "none" : "";
+  document.getElementById("q-since-wrap").style.display = isCustom ? "" : "none";
+  document.getElementById("q-until-wrap").style.display = isCustom ? "" : "none";
+}
+
+function saveQuotaForm(st) {
+  try { localStorage.setItem(QUOTA_STORE_KEY, JSON.stringify(st)); } catch {}
+}
+
+function restoreQuotaForm() {
+  try {
+    const raw = localStorage.getItem(QUOTA_STORE_KEY);
+    if (!raw) return;
+    const st = JSON.parse(raw);
+    if (st.group) document.getElementById("q-group").value = st.group;
+    if (st.period) document.getElementById("q-period").value = st.period;
+    if (typeof st.resetsIn === "string") document.getElementById("q-resets").value = st.resetsIn;
+    if (typeof st.since === "string") document.getElementById("q-since").value = st.since;
+    if (typeof st.until === "string") document.getElementById("q-until").value = st.until;
+    if (typeof st.left === "string") document.getElementById("q-left").value = st.left;
+  } catch {}
+  syncQuotaFormVisibility();
+}
+
+function buildQuotaCliCmd(st) {
+  const parts = ["node quota.mjs"];
+  if (st.group && st.group !== "all") parts.push(`--group ${st.group === "claude-gpt" ? "cg" : st.group}`);
+  if (st.period === "custom") {
+    if (st.since) parts.push(`--since "${st.since}"`);
+    if (st.until) parts.push(`--until "${st.until}"`);
+  } else {
+    if (st.period && st.period !== "auto") parts.push(`--period ${st.period}`);
+    if (st.resetsIn) parts.push(`--resets-in "${st.resetsIn}"`);
+  }
+  if (st.left !== "") parts.push(`--left ${st.left}`);
+  parts.push("--json");
+  return parts.join(" ");
+}
+
+function renderQuotaReport(data) {
+  const box = document.getElementById("quota-output");
+  if (!data || data.error) {
+    box.innerHTML = `<div class="q-err">${escHtml(data?.error || "测算失败")}</div>`;
+    return;
+  }
+  const s = data.summary || {};
+  const gLabel = data.group === "gemini" ? "Gemini Models" : data.group === "claude-gpt" ? "Claude & GPT Models" : "All Models";
+  const barColor = data.leftPct !== null && data.leftPct <= 15 ? "var(--rose)" : data.leftPct !== null && data.leftPct <= 35 ? "var(--amber)" : "var(--green)";
+  const remTxt = data.endSec > data.nowSec
+    ? ` · 距重置 ${Math.floor((data.endSec - data.nowSec) / 86400) > 0 ? Math.floor((data.endSec - data.nowSec) / 86400) + "d " : ""}${Math.floor(((data.endSec - data.nowSec) % 86400) / 3600)}h ${Math.floor(((data.endSec - data.nowSec) % 3600) / 60)}m`
+    : "";
+
+  const progressHtml = data.usedPct !== null && data.usedPct !== undefined
+    ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:8px;">
+        <span>已用 <b class="num">${data.usedPct}%</b> · 剩余 <b class="num" style="color:${barColor}">${data.leftPct}%</b></span>
+        ${data.estFullCost !== null ? `<span class="badge warn num" title="基于已用百分比的线性推演，仅供参考">线性估算满池 ≈ ${fmtUsd(data.estFullCost)} · 剩 ≈ ${fmtUsd(data.estLeftCost)}</span>` : ""}
+      </div>
+      <div class="q-bar"><span style="width:${Math.max(0, Math.min(100, data.usedPct))}%;background:${barColor}"></span></div>
+    `
+    : "";
+
+  const modelChips = (data.models || []).slice(0, 6).map((m) => {
+    const pct = s.cost > 0 ? ((m.cost / s.cost) * 100).toFixed(1) : "0.0";
+    return `<div class="q-item"><span class="q-item-name mono" title="${escHtml(m.model)}">${escHtml(m.model)}</span><span class="num" style="color:var(--muted);white-space:nowrap;">${m.calls}次 · <b style="color:var(--accent)">${fmtUsd(m.cost)}</b> (${pct}%)</span></div>`;
+  }).join("");
+
+  const sessionRows = (data.topSessions || []).slice(0, 5).map((r) => `
+    <div class="q-item clickable" data-qroot="${escHtml(r.rootId)}" title="点击打开会话详情弹窗">
+      <span class="q-item-name">${escHtml(r.title)}</span>
+      <span class="num" style="color:var(--muted);white-space:nowrap;">${r.calls}次 · <b style="color:var(--accent)">${fmtUsd(r.cost)}</b></span>
+    </div>
+  `).join("");
+
+  box.innerHTML = `
+    <div class="quota-result">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge">${escHtml(gLabel)}</span>
+            <span class="badge neutral">${escHtml(data.windowLabel || "")}</span>
+          </div>
+          <span class="num" style="font-size:20px;font-weight:700;color:var(--accent)">${fmtUsd(s.cost)}</span>
+        </div>
+        <div class="panel-desc mono" style="margin-top:6px;">${escHtml(fmtTime(data.startSec))} → ${escHtml(fmtTime(data.endSec))}${escHtml(remTxt)}</div>
+        ${progressHtml}
+        <div class="panel-desc num" style="margin-top:6px;">
+          调用 <b>${(s.calls || 0).toLocaleString()}</b> 次（主 ${s.mainCalls || 0} / 子 ${s.subCalls || 0}） · 主 ${fmtUsd(s.mainCost)} / 子 ${fmtUsd(s.subCost)}
+        </div>
+        <div class="panel-desc num" style="margin-top:2px;">
+          In ${fmtTok(s.inTok)} · Out ${fmtTok(s.outTok)}（思 ${fmtTok(s.thinkingTok)}） · Cache ${fmtTok(s.cacheRead)}（${fmtPct(s.cacheHitRate)} 命中）
+        </div>
+        ${s.unpricedModels?.length ? `<div class="panel-desc" style="margin-top:4px;color:var(--amber);">未定价模型: ${escHtml(s.unpricedModels.join(", "))}</div>` : ""}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+        <div class="panel-desc" style="margin:0;font-weight:600;">模型明细</div>
+        <div class="q-list">${modelChips || '<div class="panel-desc">该周期窗口内无匹配调用记录</div>'}</div>
+        ${sessionRows ? `<div class="panel-desc" style="margin:4px 0 0;font-weight:600;">Top 消耗会话（点击下钻）</div><div class="q-list">${sessionRows}</div>` : ""}
+      </div>
+    </div>
+  `;
+
+  box.querySelectorAll(".q-item[data-qroot]").forEach((el) => {
+    el.onclick = () => openSessionModal(el.dataset.qroot);
+  });
+}
+
+async function runQuotaCheck(override = null) {
+  const st = override ? { ...getQuotaFormState(), ...override } : getQuotaFormState();
+  if (override) {
+    document.getElementById("q-group").value = st.group;
+    document.getElementById("q-period").value = st.period;
+    document.getElementById("q-resets").value = st.resetsIn;
+    document.getElementById("q-since").value = st.since;
+    document.getElementById("q-until").value = st.until;
+    document.getElementById("q-left").value = st.left;
+    syncQuotaFormVisibility();
+  }
+  saveQuotaForm(st);
+
+  const btn = document.getElementById("q-run-btn");
+  const out = document.getElementById("quota-output");
+  btn.disabled = true;
+  btn.textContent = "测算中...";
+  try {
+    const qs = new URLSearchParams({ group: st.group, top: "5" });
+    if (st.period === "custom") {
+      if (st.since) qs.set("since", st.since);
+      if (st.until) qs.set("until", st.until);
+    } else {
+      if (st.period && st.period !== "auto") qs.set("period", st.period);
+      if (st.resetsIn) qs.set("resetsIn", st.resetsIn);
+      if (!st.resetsIn && (!st.period || st.period === "auto")) qs.set("period", "5h");
+    }
+    if (st.left !== "") qs.set("left", st.left);
+
+    const res = await apiFetch("/api/quota?" + qs.toString());
+    if (res.status === 404) {
+      out.innerHTML = `<div class="q-err">当前运行中的 server.mjs 版本较旧，未挂载 /api/quota 接口。请重启 <code>node server.mjs</code> 后刷新页面。</div>`;
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      out.innerHTML = `<div class="q-err">${escHtml(data.error || "HTTP " + res.status)}</div>`;
+      return;
+    }
+    renderQuotaReport(data);
+  } catch (err) {
+    out.innerHTML = `<div class="q-err">请求失败：${escHtml(err?.message || err)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "测算配额";
+  }
+}
+
+document.getElementById("q-period").onchange = syncQuotaFormVisibility;
+document.getElementById("q-run-btn").onclick = () => runQuotaCheck();
+document.getElementById("q-copy-btn").onclick = async () => {
+  const cmd = buildQuotaCliCmd(getQuotaFormState());
+  const btn = document.getElementById("q-copy-btn");
+  try {
+    await navigator.clipboard.writeText(cmd);
+    btn.textContent = "已复制命令 ✓";
+    setTimeout(() => (btn.textContent = "复制 Agent 命令"), 1800);
+  } catch {
+    prompt("复制以下命令给 AI Agent：", cmd);
+  }
+};
+document.querySelectorAll("#quota-presets button[data-qpreset]").forEach((b) => {
+  b.onclick = () => {
+    const [group, period] = b.dataset.qpreset.split(":");
+    runQuotaCheck({ group, period, resetsIn: "", left: "", since: "", until: "" });
+  };
+});
+["q-resets", "q-left", "q-since", "q-until"].forEach((id) => {
+  document.getElementById(id).addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runQuotaCheck();
+  });
+});
+
+restoreQuotaForm();
 loadData();
 </script>
 </body>
