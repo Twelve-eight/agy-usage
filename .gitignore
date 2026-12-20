@@ -1,0 +1,16 @@
+# Local SQLite caches (contain personal conversation metadata)
+cache/
+cache-*/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor / logs
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

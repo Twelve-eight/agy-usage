@@ -1,0 +1,30 @@
+{
+  "name": "agy-usage",
+  "version": "1.0.0",
+  "description": "Zero-dependency local Google Antigravity usage & performance trend dashboard (node:sqlite + native Canvas).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Twelve-eight",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Twelve-eight/agy-usage.git"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.mjs --port 3439",
+    "cli": "node server.mjs --cli --range 7d",
+    "desktop": "node launch-desktop.mjs",
+    "check": "node --check server.mjs && node --check scanner.mjs && node --check launch-desktop.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "usage",
+    "dashboard",
+    "sqlite",
+    "zero-dependency",
+    "llm-observability"
+  ]
+}
